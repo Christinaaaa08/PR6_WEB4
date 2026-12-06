@@ -1,0 +1,85 @@
+### Практична робота №6 — Валідація вхідних даних та обробка запитів у NestJS
+### Варіант 6: Будівельні матеріали
+@baseUrl = http://localhost:3000
+
+### Тест 1 (Валідний): пробіли в назві прибирає TrimPipe -> 201 + X-Response-Time
+POST {{baseUrl}}/materials
+Content-Type: application/json
+
+{
+  "title": "   Гіпсокартон 12.5 мм   ",
+  "price": 115,
+  "unitOfMeasure": "m2",
+  "weightPerUnitKg": 8.5,
+  "isHeavyCargo": false
+}
+
+### Тест 2 (Заборонене поле): forbidNonWhitelisted -> 400 "property hackerField should not exist"
+POST {{baseUrl}}/materials
+Content-Type: application/json
+
+{
+  "title": "Цегла М-150",
+  "price": 14.5,
+  "unitOfMeasure": "kg",
+  "weightPerUnitKg": 3.5,
+  "isHeavyCargo": false,
+  "hackerField": "malicious"
+}
+
+### Тест 3 (Некоректні типи): уніфікована відповідь GlobalHttpExceptionFilter
+POST {{baseUrl}}/materials
+Content-Type: application/json
+
+{
+  "title": "  Пісок річковий  ",
+  "price": "дорого",
+  "unitOfMeasure": "tons",
+  "weightPerUnitKg": -5,
+  "isHeavyCargo": "так"
+}
+
+### Тест 4 (Query-трансформація): "2" -> 2, "false" -> false
+GET {{baseUrl}}/materials?limit=2&isHeavyCargo=false
+
+### Тест 4б: limit не число -> 400
+GET {{baseUrl}}/materials?limit=abc
+
+### Тест 5: 404 теж проходить через GlobalHttpExceptionFilter
+GET {{baseUrl}}/materials/mat-404
+
+### Тест 6: часткове оновлення (UpdateMaterialDto, усі поля @IsOptional)
+PATCH {{baseUrl}}/materials/1
+Content-Type: application/json
+
+{
+  "price": 10.2
+}
+
+### Тест 7: оновлення з недопустимою одиницею виміру -> 400
+PATCH {{baseUrl}}/materials/1
+Content-Type: application/json
+
+{
+  "unitOfMeasure": "litre"
+}
+
+### Тест 8: валідація замовлення -> 400
+POST {{baseUrl}}/orders
+Content-Type: application/json
+
+{
+  "productId": "",
+  "quantity": -1,
+  "customerEmail": "not-an-email"
+}
+
+### Тест 9: валідне замовлення -> 201
+POST {{baseUrl}}/orders
+Content-Type: application/json
+
+{
+  "productId": "3",
+  "quantity": 2,
+  "customerEmail": "student@college.edu"
+}
